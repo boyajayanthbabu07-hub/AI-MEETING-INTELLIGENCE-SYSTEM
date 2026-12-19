@@ -107,6 +107,15 @@ h1, h2, h3, h4, h5, h6 {
   flex-direction: column;
 }
 
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 10%, rgba(20, 184, 166, 0.08) 0%, #0c1017 70%);
+}
+
 /* Split Auth Screen Layout */
 .auth-split-container {
   min-height: 100vh;
@@ -374,6 +383,22 @@ h1, h2, h3, h4, h5, h6 {
   border-color: var(--border-focus);
   background: var(--bg-elevated);
   box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+}
+
+.input-field:-webkit-autofill,
+.input-field:-webkit-autofill:hover,
+.input-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.input-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-elevated) inset, 0 0 0 3px rgba(20, 184, 166, 0.2);
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  border-color: var(--border-focus);
 }
 
 .input-field::placeholder {
