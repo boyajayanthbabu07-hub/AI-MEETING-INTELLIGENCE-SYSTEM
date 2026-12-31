@@ -35,11 +35,87 @@ def verify_otp_hash(otp_code: str, stored_hash: str) -> bool:
     return hash_otp(otp_code) == stored_hash
 
 
+def _parse_sender_header(default_sender: str, fallback_email: str) -> Tuple[str, str]:
+    """Parse 'Display Name <email@domain>' into (name, email)."""
+    match = re.match(r'^\s*"?([^"<]+?)"?\s*<([^>]+)>\s*$', default_sender or "")
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+    if default_sender and "@" in default_sender:
+        return "AI Meeting Intelligence", default_sender.strip()
+    return "AI Meeting Intelligence", (fallback_email or "no-reply@meetingintelligence.ai").strip()
+
+
+def _send_via_brevo_api(
+    api_key: str,
+    sender_name: str,
+    sender_email: str,
+    to_email: str,
+    subject: str,
+    html_content: str,
+    text_content: Optional[str] = None,
+    attachment_bytes: Optional[bytes] = None,
+    attachment_filename: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Send email via Brevo HTTPS REST API (port 443; works on Render Free Tier)."""
+    import base64
+    import requests
+
+    payload: Dict[str, Any] = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "htmlContent": html_content or f"<p>{text_content or ''}</p>",
+    }
+    if text_content:
+        payload["textContent"] = text_content
+    if attachment_bytes and attachment_filename:
+        payload["attachment"] = [
+            {
+                "name": attachment_filename,
+                "content": base64.b64encode(attachment_bytes).decode("ascii"),
+            }
+        ]
+
+    try:
+        resp = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": api_key,
+                "accept": "application/json",
+                "content-type": "application/json",
+            },
+            json=payload,
+            timeout=20,
+        )
+        if resp.status_code in (200, 201, 202):
+            print(f"[EMAIL SERVICE] Email sent via Brevo API to {to_email}")
+            return {
+                "success": True,
+                "mock": False,
+                "message": f"Email successfully sent to {to_email}",
+            }
+        err_detail = resp.text[:250]
+        print(f"[EMAIL SERVICE ERROR] Brevo API HTTP {resp.status_code}: {err_detail}")
+        return {
+            "success": False,
+            "mock": False,
+            "message": f"Brevo API error ({resp.status_code}): {err_detail}",
+        }
+    except Exception as error:
+        print(f"[EMAIL SERVICE ERROR] Brevo API request failed: {type(error).__name__}: {error}")
+        return {
+            "success": False,
+            "mock": False,
+            "message": f"Brevo API request failed ({type(error).__name__}).",
+        }
+
+
 def is_smtp_configured() -> bool:
-    """Check whether SMTP username and password exist."""
+    """Check whether Brevo HTTPS API or SMTP username and password exist."""
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
     username = os.getenv("MAIL_USERNAME", "").strip()
     password = os.getenv("MAIL_PASSWORD", "").strip()
-    return bool(username and password)
+    return bool(brevo_key or (username and password))
 
 
 def get_smtp_status() -> Dict[str, Any]:
@@ -140,7 +216,10 @@ def send_email_detailed(
     attachment_bytes  -- raw PDF (or other) bytes to attach
     attachment_filename -- suggested filename shown in the email client
     """
+    if ENV_PATH.exists():
+        load_dotenv(ENV_PATH, override=True)
 
+    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
     mail_server = os.getenv("MAIL_SERVER", "smtp.gmail.com").strip()
     mail_port = int(os.getenv("MAIL_PORT", "587"))
     mail_use_tls = os.getenv("MAIL_USE_TLS", "True").lower() in (
@@ -152,6 +231,22 @@ def send_email_detailed(
         "MAIL_DEFAULT_SENDER",
         f"AI Meeting Intelligence <{mail_username or 'no-reply@meetingintelligence.ai'}>",
     ).strip()
+
+    # Prefer Brevo HTTPS API when configured (works over port 443 on Render Free Tier)
+    if brevo_api_key:
+        fallback_email = os.getenv("BREVO_SENDER_EMAIL", "").strip() or mail_username
+        sender_name, sender_email = _parse_sender_header(default_sender, fallback_email)
+        return _send_via_brevo_api(
+            api_key=brevo_api_key,
+            sender_name=sender_name,
+            sender_email=sender_email,
+            to_email=to_email,
+            subject=subject,
+            html_content=html_content,
+            text_content=text_content,
+            attachment_bytes=attachment_bytes,
+            attachment_filename=attachment_filename,
+        )
 
     if not mail_username or not mail_password:
         print("[EMAIL SERVICE] SMTP credentials are not configured.")

@@ -90,8 +90,8 @@ export default function ResetPassword() {
         {location.state?.mock_mode && (
           <div
             style={{
-              background: "rgba(245, 158, 11, 0.12)",
-              border: "1px solid rgba(245, 158, 11, 0.3)",
+              background: "rgba(217, 119, 6, 0.12)",
+              border: "1px solid rgba(217, 119, 6, 0.3)",
               borderRadius: "var(--radius-md)",
               padding: "12px 14px",
               marginBottom: "18px",
@@ -100,13 +100,13 @@ export default function ResetPassword() {
               lineHeight: "1.5",
             }}
           >
-            <strong>Note:</strong> Real SMTP is not configured in .env yet.
+            <strong>Email Delivery Notice:</strong>{" "}
+            {location.state?.delivery_message || "Email could not be delivered via SMTP."}
             {location.state?.dev_otp ? (
-              <span> Your development reset code is: <strong style={{ letterSpacing: "2px", color: "#ffffff", background: "#0f172a", padding: "2px 6px", borderRadius: "4px" }}>{location.state.dev_otp}</strong>.</span>
+              <span> Use this reset code: <strong style={{ letterSpacing: "2px", color: "#ffffff", background: "#0d1117", padding: "2px 6px", borderRadius: "4px" }}>{location.state.dev_otp}</strong>.</span>
             ) : (
               <span> Check your server terminal console for the reset code.</span>
             )}
-            {" "}To receive real emails in your inbox, configure your Gmail App Password in Settings.
           </div>
         )}
 

@@ -639,8 +639,21 @@ def invite_to_meeting(meeting_id):
 
         all_mock = all(s.get("mock") for s in sent_emails) if sent_emails else False
 
+        if not sent_emails and failed_emails:
+            first_error = failed_emails[0].get("error") or "SMTP delivery failed."
+            return {
+                "message": f"Failed to send meeting invitations: {first_error}",
+                "sent_count": 0,
+                "failed_count": len(failed_emails),
+                "sent": sent_emails,
+                "failed": failed_emails,
+                "mock_mode": False,
+            }, 502
+
         msg = f"Meeting invitations sent to {len(sent_emails)} recipient(s)!"
-        if all_mock and not is_smtp_configured():
+        if failed_emails:
+            msg = f"Sent {len(sent_emails)} invitation(s), but {len(failed_emails)} failed."
+        elif all_mock and not is_smtp_configured():
             msg = f"Invitations processed for {len(sent_emails)} email(s). (NOTE: SMTP credentials not set in .env, so invitations were logged in backend terminal)."
 
         return {
@@ -722,8 +735,23 @@ def send_custom_invite():
 
         all_mock = all(s.get("mock") for s in sent_emails) if sent_emails else False
 
+        if not sent_emails and failed_emails:
+            first_error = failed_emails[0].get("error") or "SMTP delivery failed."
+            return {
+                "message": f"Failed to send invitations: {first_error}",
+                "sent_count": 0,
+                "failed_count": len(failed_emails),
+                "sent": sent_emails,
+                "failed": failed_emails,
+                "mock_mode": False,
+            }, 502
+
+        msg = f"Invitation dispatched to {len(sent_emails)} recipient(s)!"
+        if failed_emails:
+            msg = f"Dispatched {len(sent_emails)} invitation(s), but {len(failed_emails)} failed."
+
         return {
-            "message": f"Invitation dispatched to {len(sent_emails)} recipient(s)!",
+            "message": msg,
             "sent_count": len(sent_emails),
             "failed_count": len(failed_emails),
             "sent": sent_emails,

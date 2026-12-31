@@ -82,7 +82,17 @@ export default function InviteModal({ isOpen = true, onClose, meeting }) {
         });
       }
 
-      toast.success(response.data?.message || "Invitations successfully sent!");
+      const data = response.data || {};
+      if ((data.sent_count || 0) === 0 && (data.failed_count || 0) > 0) {
+        const firstErr = data.failed?.[0]?.error;
+        toast.error(firstErr || data.message || "Failed to send invitations.");
+        return;
+      }
+      if ((data.failed_count || 0) > 0) {
+        toast.warning(data.message || "Some invitations failed to send.");
+      } else {
+        toast.success(data.message || "Invitations successfully sent!");
+      }
       setEmailsInput("");
       setCustomMessage("");
       onClose();

@@ -32,6 +32,7 @@ export default function ForgotPassword() {
           email: email.trim(),
           mock_mode: data.mock_mode,
           dev_otp: data.dev_otp,
+          delivery_message: data.message,
         }
       });
     } catch (err) {
