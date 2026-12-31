@@ -234,8 +234,9 @@ def send_email_detailed(
 
     # Prefer Brevo HTTPS API when configured (works over port 443 on Render Free Tier)
     if brevo_api_key:
-        fallback_email = os.getenv("BREVO_SENDER_EMAIL", "").strip() or mail_username
-        sender_name, sender_email = _parse_sender_header(default_sender, fallback_email)
+        brevo_sender = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+        sender_name, parsed_email = _parse_sender_header(default_sender, brevo_sender or mail_username)
+        sender_email = brevo_sender or parsed_email
         return _send_via_brevo_api(
             api_key=brevo_api_key,
             sender_name=sender_name,
